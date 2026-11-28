@@ -38,6 +38,10 @@ type PlayerContextValue = {
   gagPulse: boolean;
   auxAvatar: { initials: string; hue: number } | null;
   sharedTrack: { playlist: Playlist; track: Track } | null;
+  /** The search box: `null` when closed, otherwise the text it opened with. */
+  searchSeed: string | null;
+  openSearch: (query?: string) => void;
+  closeSearch: () => void;
   startSession: (playlist: Playlist) => void;
   playFrom: (playlist: Playlist, index: number) => void;
   togglePlay: () => void;
@@ -69,6 +73,7 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
   const [liveDuration, setLiveDuration] = useState<number | null>(null);
   const [volume, setVolumeState] = useState(0.7);
   const [queueOpen, setQueueOpen] = useState(false);
+  const [searchSeed, setSearchSeed] = useState<string | null>(null);
   const [badgeOpen, setBadgeOpen] = useState(false);
   const [nudgeOpen, setNudgeOpen] = useState(false);
   const [nudgeShown, setNudgeShown] = useState(false);
@@ -335,6 +340,11 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
   const closeBadge = useCallback(() => setBadgeOpen(false), []);
   const toggleBadge = useCallback(() => setBadgeOpen((v) => !v), []);
   const closeNudge = useCallback(() => setNudgeOpen(false), []);
+  const openSearch = useCallback(
+    (query = "") => setSearchSeed(query),
+    []
+  );
+  const closeSearch = useCallback(() => setSearchSeed(null), []);
 
   const triggerGag = useCallback(() => {
     engineRef.current?.playNotificationChime();
@@ -345,10 +355,18 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
   // global keyboard shortcuts
   useEffect(() => {
     function onKeyDown(e: KeyboardEvent) {
-      if (!hasStarted) return;
+      // the search box handles its own keys while it is open
+      if (searchSeed !== null) return;
       if (e.metaKey || e.ctrlKey || e.altKey) return;
       const tag = (e.target as HTMLElement)?.tagName;
       if (tag === "INPUT" || tag === "TEXTAREA") return;
+
+      if (e.key === "/") {
+        e.preventDefault();
+        openSearch();
+        return;
+      }
+      if (!hasStarted) return;
 
       if (e.code === "Space" || e.key === " " || e.key === "Spacebar") {
         e.preventDefault();
@@ -398,6 +416,8 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
     toggleQueue,
     toggleBadge,
     triggerGag,
+    searchSeed,
+    openSearch,
   ]);
 
   const value = useMemo<PlayerContextValue>(
@@ -419,6 +439,9 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
       gagPulse,
       auxAvatar,
       sharedTrack,
+      searchSeed,
+      openSearch,
+      closeSearch,
       startSession,
       playFrom,
       togglePlay,
@@ -453,6 +476,9 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
       gagPulse,
       auxAvatar,
       sharedTrack,
+      searchSeed,
+      openSearch,
+      closeSearch,
       startSession,
       playFrom,
       togglePlay,

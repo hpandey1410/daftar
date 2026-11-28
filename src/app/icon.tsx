@@ -17,7 +17,7 @@ export default function Icon() {
           alignItems: "flex-end",
           justifyContent: "center",
           gap: 2,
-          background: "#f5c518",
+          background: "#4d319a",
           borderRadius: 8,
         }}
       >
@@ -27,7 +27,7 @@ export default function Icon() {
             width: 4,
             height: 9,
             borderRadius: 1.5,
-            background: "#16140f",
+            background: "#ffffff",
             marginBottom: 4,
           }}
         />
@@ -39,7 +39,7 @@ export default function Icon() {
             width: 4,
             height: 16,
             borderRadius: 1.5,
-            background: "#16140f",
+            background: "#ffffff",
             marginBottom: 4,
           }}
         >
@@ -50,7 +50,7 @@ export default function Icon() {
               marginLeft: 1,
               borderTop: "3px solid transparent",
               borderBottom: "3px solid transparent",
-              borderLeft: "5px solid #f5c518",
+              borderLeft: "5px solid #f5b942",
             }}
           />
         </div>
@@ -60,7 +60,7 @@ export default function Icon() {
             width: 4,
             height: 12,
             borderRadius: 1.5,
-            background: "#16140f",
+            background: "#ffffff",
             marginBottom: 4,
           }}
         />

@@ -1,15 +1,55 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { usePlayer } from "@/components/player/PlayerProvider";
 import type { Playlist } from "@/lib/playlists";
 import { TOTAL_TRACK_COUNT } from "@/lib/playlists";
-import { PaperclipBellIcon, PlayIcon } from "@/components/icons";
-import { GlowOrbs } from "@/components/scene/GlowOrbs";
+import { ArrowUpRightIcon, PaperclipBellIcon } from "@/components/icons";
+
+const BASE_PATH = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
+const SCENE_MS = 4200;
+
+// the headline slides that cycle under the wordmark. `tint` is multiplied over
+// the office footage, so each slide is a different duotone.
+const SCENES: { tint: string; hollow: string; solid: string }[] = [
+  { tint: "#5a5b63", hollow: "Your Office", solid: "Playlist" },
+  { tint: "#6a45c4", hollow: `${TOTAL_TRACK_COUNT} Songs`, solid: "Of Pure Josh" },
+  { tint: "#4d319a", hollow: "Chai Se", solid: "Overtime Tak" },
+];
+
+// office-life words ringing the opening slide. Phones show the top pair only;
+// the sides need a wide screen to stay clear of the wordmark.
+const FRAME = [
+  { word: "चाय", position: "left-[22%] top-[5%]" },
+  { word: "जोश", position: "right-[22%] top-[5%]" },
+  { word: "मीटिंग", position: "left-[3%] top-[16%] hidden lg:block" },
+  { word: "लंच", position: "left-[3%] top-[46%] hidden lg:block" },
+  { word: "डेडलाइन", position: "left-[3%] top-[76%] hidden lg:block" },
+  { word: "सैलरी", position: "right-[3%] top-[16%] hidden lg:block" },
+  { word: "छुट्टी", position: "right-[3%] top-[46%] hidden lg:block" },
+  { word: "ओवरटाइम", position: "right-[3%] top-[76%] hidden lg:block" },
+];
+
+function useSceneCycle() {
+  const [scene, setScene] = useState(0);
+
+  useEffect(() => {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const timer = setInterval(
+      () => setScene((s) => (s + 1) % SCENES.length),
+      SCENE_MS
+    );
+    return () => clearInterval(timer);
+  }, []);
+
+  return scene;
+}
 
 export function Hero({ playlist }: { playlist: Playlist }) {
   const { hasStarted, startSession, triggerGag, gagPulse, sharedTrack } =
     usePlayer();
+  const scene = useSceneCycle();
+  const { tint, hollow, solid } = SCENES[scene];
 
   const videoRef = useRef<HTMLVideoElement | null>(null);
 
@@ -26,67 +66,108 @@ export function Hero({ playlist }: { playlist: Playlist }) {
   }, []);
 
   return (
-    <section className="relative z-10 flex min-h-[560px] flex-col items-center overflow-hidden px-4 pt-5 text-center sm:min-h-[640px] sm:pt-7">
-      {/* looping office-floor video, the hero's visual theme */}
-      <div className="pointer-events-none absolute inset-0 -z-20 overflow-hidden">
+    <section
+      className={`relative isolate flex min-h-[600px] flex-col items-center justify-center overflow-hidden bg-charcoal px-4 pt-16 text-center text-white sm:h-[calc(100svh-77px)] sm:max-h-[860px] ${
+        // once the player is up, lift the content clear of it
+        hasStarted ? "pb-44" : "pb-16"
+      }`}
+    >
+      {/* looping office-floor video, tinted to the current slide */}
+      <div className="pointer-events-none absolute inset-0 -z-10">
         <video
           ref={videoRef}
-          className="h-full w-full object-cover"
-          src={`${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/hero/office-loop.mp4`}
-          poster={`${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/hero/office-loop-poster.jpg`}
+          className="h-full w-full object-cover brightness-125 grayscale"
+          src={`${BASE_PATH}/hero/office-loop.mp4`}
+          poster={`${BASE_PATH}/hero/office-loop-poster.jpg`}
           autoPlay
           loop
           muted
           playsInline
           preload="auto"
         />
+        <div
+          className="absolute inset-0 mix-blend-multiply transition-colors duration-1000"
+          style={{ backgroundColor: tint }}
+        />
+        {/* darkens the middle so दफ्तर stays in focus over the footage */}
+        <div
+          className="absolute inset-0"
+          style={{
+            background:
+              "radial-gradient(ellipse 60% 55% at 50% 46%, rgba(23,16,40,0.72) 0%, rgba(23,16,40,0.45) 55%, rgba(23,16,40,0.12) 100%)",
+          }}
+        />
       </div>
 
-      {/* scrim: keeps दफ्तर legible and in focus over the busy footage, with
-          a tighter dark vignette right behind the wordmark */}
       <div
-        className="pointer-events-none absolute inset-0 -z-10"
-        style={{
-          background:
-            "radial-gradient(ellipse 58% 46% at 50% 40%, rgba(13,15,18,0.92) 0%, rgba(13,15,18,0.78) 45%, rgba(13,15,18,0.5) 78%, rgba(13,15,18,0.3) 100%), linear-gradient(180deg, rgba(13,15,18,0.55) 0%, rgba(13,15,18,0.25) 26%, rgba(13,15,18,0.35) 60%, rgba(13,15,18,0.85) 100%)",
-        }}
-      />
+        aria-hidden="true"
+        className={`pointer-events-none absolute inset-0 transition-opacity duration-700 ${
+          scene === 0 ? "opacity-100" : "opacity-0"
+        }`}
+      >
+        {FRAME.map(({ word, position }, i) => (
+          <span
+            key={word}
+            lang="hi"
+            className={`frame-in absolute font-dv text-2xl font-bold sm:text-4xl ${position}`}
+            style={{ animationDelay: `${0.5 + i * 0.12}s` }}
+          >
+            {word}
+          </span>
+        ))}
+      </div>
 
-      <GlowOrbs />
-
-      <p className="font-mono-office text-[11px] tracking-[0.25em] text-highlighter sm:text-xs">
-        {TOTAL_TRACK_COUNT} SONGS · NEVER CLOCKS OUT
-      </p>
-
-      <h1 className="mt-2 font-display-dv text-[26vw] leading-[0.9] tracking-tight drop-shadow-[0_6px_28px_rgba(0,0,0,0.75)] sm:text-[11rem] md:text-[13rem]">
-        <span className="text-shine text-shine-cream" lang="hi">
-          दफ्तर
-        </span>
+      <h1
+        lang="hi"
+        className="word-in relative font-dv text-[27vw] font-extrabold leading-[1.15] drop-shadow-[0_10px_40px_rgba(0,0,0,0.5)] sm:text-[min(13rem,27vh)]"
+      >
+        दफ्तर
       </h1>
 
-      <p className="mt-3 font-mono-office text-[11px] tracking-[0.2em] text-paper-dim sm:text-xs">
-        NON-STOP SINCE THE LAST RE-ORG
+      {/* one fixed-height slot, so the buttons don't move as slides change */}
+      <p
+        key={scene}
+        // Poppins: its letters have no overlapping strokes to show through
+        // when hollow
+        className="relative flex min-h-[2.4em] flex-wrap content-center justify-center gap-x-[0.3em] font-dv text-[8vw] font-bold leading-[1.2] sm:min-h-[1.3em] sm:text-[min(3.4rem,6.6vh)]"
+      >
+        {[hollow, solid].map((words, i) => (
+          <span key={words} className="block overflow-hidden px-1">
+            <span
+              className={`line-up block whitespace-nowrap ${
+                i === 0 ? "text-hollow" : ""
+              }`}
+              style={{ animationDelay: `${i * 0.14}s` }}
+            >
+              {words}
+            </span>
+          </span>
+        ))}
+      </p>
+
+      <p className="relative mt-3 text-sm font-medium text-white/80 sm:text-base">
+        Non-stop since the last re-org.
       </p>
 
       {sharedTrack && !hasStarted && (
-        <p className="mt-6 max-w-xs rounded-full border border-highlighter/30 bg-highlighter/10 px-4 py-2 font-mono-office text-[11px] text-highlighter">
+        <p className="relative mt-5 max-w-xs rounded-full bg-gold px-5 py-2 text-xs font-bold text-ink">
           Someone sent you &ldquo;{sharedTrack.track.title}&rdquo; — clock in
           to hear it
         </p>
       )}
 
-      <div className="mt-8 mb-4 flex flex-wrap items-center justify-center gap-3">
+      <div className="relative mt-7 flex flex-wrap items-center justify-center gap-3">
         {!hasStarted ? (
           <button
             type="button"
             onClick={() => startSession(playlist)}
-            className="group flex cursor-pointer items-center gap-2 rounded-full bg-highlighter px-6 py-3.5 font-mono-office text-sm font-bold uppercase tracking-wide text-office-950 shadow-[0_8px_24px_rgba(245,197,24,0.25)] transition-transform duration-200 hover:scale-[1.03] active:scale-[0.98]"
+            className="group flex cursor-pointer items-center gap-2 rounded-full bg-white px-8 py-4 text-sm font-bold text-brand transition-colors duration-300 hover:bg-gold hover:text-ink"
           >
-            <PlayIcon className="h-4 w-4" />
             Clock In &amp; Play
+            <ArrowUpRightIcon className="h-4 w-4 transition-transform duration-300 group-hover:rotate-45" />
           </button>
         ) : (
-          <span className="rounded-full border border-highlighter/40 bg-highlighter/10 px-5 py-3 font-mono-office text-xs font-bold uppercase tracking-wide text-highlighter">
+          <span className="rounded-full bg-white/15 px-8 py-4 text-sm font-bold backdrop-blur-sm">
             You&apos;re clocked in
           </span>
         )}
@@ -95,40 +176,19 @@ export function Hero({ playlist }: { playlist: Playlist }) {
           type="button"
           onClick={triggerGag}
           aria-label="Per my last email — plays a notification chime"
-          className={`flex cursor-pointer items-center gap-2 rounded-full border border-paper/15 bg-office-900/70 px-5 py-3.5 font-mono-office text-xs font-bold uppercase tracking-wide text-paper backdrop-blur-sm transition-transform duration-200 hover:border-highlighter/40 hover:text-highlighter active:scale-95 ${
-            gagPulse ? "animate-[shake_0.6s_ease]" : ""
+          className={`flex cursor-pointer items-center gap-2.5 rounded-full border border-white/50 px-6 py-2.5 text-sm font-bold transition-colors duration-300 hover:bg-white/15 ${
+            gagPulse ? "shake" : ""
           }`}
         >
-          <PaperclipBellIcon className="h-4 w-4" />
+          <PaperclipBellIcon className="h-5 w-5" />
           <span className="flex flex-col items-start leading-tight">
             <span>Per My Last Email</span>
-            <span className="text-[9px] font-normal normal-case tracking-normal text-muted">
+            <span className="text-[10px] font-medium text-white/70">
               just circling back!!
             </span>
           </span>
         </button>
       </div>
-
-      <style jsx>{`
-        @keyframes shake {
-          0%,
-          100% {
-            transform: translateX(0) rotate(0deg);
-          }
-          20% {
-            transform: translateX(-3px) rotate(-2deg);
-          }
-          40% {
-            transform: translateX(3px) rotate(2deg);
-          }
-          60% {
-            transform: translateX(-2px) rotate(-1deg);
-          }
-          80% {
-            transform: translateX(2px) rotate(1deg);
-          }
-        }
-      `}</style>
     </section>
   );
 }

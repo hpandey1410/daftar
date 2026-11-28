@@ -167,11 +167,11 @@ export function LoaderIcon({ className }: IconProps) {
 export function LogoMark({ className }: IconProps) {
   return (
     <svg viewBox="0 0 32 32" className={className}>
-      <rect x="0" y="0" width="32" height="32" rx="8" fill="#f5c518" />
-      <rect x="7" y="17" width="4.5" height="9" rx="1.5" fill="#16140f" />
-      <rect x="13.75" y="10" width="4.5" height="16" rx="1.5" fill="#16140f" />
-      <rect x="20.5" y="14" width="4.5" height="12" rx="1.5" fill="#16140f" />
-      <path d="M14.7 12.3 L17.7 15.8 L14.7 19.3 Z" fill="#f5c518" />
+      <rect x="0" y="0" width="32" height="32" rx="8" fill="#4d319a" />
+      <rect x="7" y="17" width="4.5" height="9" rx="1.5" fill="#ffffff" />
+      <rect x="13.75" y="10" width="4.5" height="16" rx="1.5" fill="#ffffff" />
+      <rect x="20.5" y="14" width="4.5" height="12" rx="1.5" fill="#ffffff" />
+      <path d="M14.7 12.3 L17.7 15.8 L14.7 19.3 Z" fill="#f5b942" />
     </svg>
   );
 }
@@ -191,6 +191,15 @@ export function CoffeeMugIcon({ className }: IconProps) {
       <path d="M5 8h11v6a5 5 0 0 1-5 5H9a4 4 0 0 1-4-4V8Z" />
       <path d="M16 9.5h1.5a2.2 2.2 0 0 1 0 4.4H16" />
       <path d="M8 5.5c-.6-.7-.6-1.3 0-2M11.5 5.5c-.6-.7-.6-1.3 0-2" />
+    </svg>
+  );
+}
+
+export function ArrowUpRightIcon({ className }: IconProps) {
+  return (
+    <svg {...base} className={className}>
+      <path d="M7 17 17 7" />
+      <path d="M8.5 7H17v8.5" />
     </svg>
   );
 }

@@ -20,6 +20,14 @@ export type Track = {
   youtubeId?: string;
 };
 
+/** A titled run of tracks inside a playlist (All Hands is grouped this way). */
+export type PlaylistSection = {
+  id: string;
+  title: string;
+  start: number; // index of the section's first track in `tracks`
+  count: number;
+};
+
 export type Playlist = {
   slug: string;
   path: string;
@@ -27,6 +35,7 @@ export type Playlist = {
   shortLabel: string;
   tagline: string;
   tracks: Track[];
+  sections?: PlaylistSection[];
 };
 
 // deterministic string hash -> [0, 1)
@@ -130,7 +139,9 @@ const lunchDhamakaRaw: RawTrack[] = [
   { id: "friday-85", title: "Chammak Challo", artist: "Akon, Hamsika Iyer · Ra.One (2011)", duration: 227, youtubeId: "Y943FiZ-Uqw" },
   { id: "friday-98", title: "Kamariya", artist: "Aastha Gill, Divya Kumar · Stree (2018)", duration: 188, youtubeId: "-60Bl9h7u5g" },
   { id: "added-107", title: "Panwadi", artist: "Khesari Lal Yadav, Masoom Sharma, Dev Negi · Sunny Sanskari Ki Tulsi Kumari (2025)", duration: 241, youtubeId: "LL13jLv_2gk" },
-  { id: "added-108", title: "Bindaas", artist: "Madhubanti Bagchi, Anirudh Ravichander · Jailer 2 (2026)", duration: 254, youtubeId: "5B1sJybYMcU" },
+  { id: "added-108", title: "Bindaas (Hindi)", artist: "Madhubanti Bagchi, Anirudh Ravichander · Jailer 2 (2026)", duration: 254, youtubeId: "5B1sJybYMcU" },
+  { id: "added-142", title: "Bindaas (Tamil)", artist: "Deepthi Suresh, Anirudh Ravichander · Jailer 2 (2026)", duration: 254, youtubeId: "TKV9C7xa8CA" },
+  { id: "added-143", title: "Aa Re Pritam Pyaare", artist: "Mamta Sharma, Sarosh Sami · Rowdy Rathore (2012)", duration: 260, youtubeId: "dTmufFzP8p4" },
   { id: "added-109", title: "Shararat", artist: "Madhubanti Bagchi, Jasmine Sandlas · Dhurandhar (2025)", duration: 225, youtubeId: "Jxueyl2VMEI" },
   { id: "added-110", title: "Ramba Ho", artist: "Madhubanti Bagchi · Dhurandhar (2025)", duration: 162, youtubeId: "IfJel-as0cg" },
   { id: "added-111", title: "Run Down The City - Monica", artist: "Reble, Asha Bhosle · Dhurandhar (2025)", duration: 141, youtubeId: "IGtIUhNprbk" },
@@ -292,6 +303,56 @@ const lateNightOt = withSeeds(
   40
 );
 
+// All Hands plays film albums first, then one mood after another. The two
+// Dhurandhar albums are pulled out of the moods so each plays as a block.
+const DHURANDHAR = "· Dhurandhar (2025)";
+const DHURANDHAR_2 = "· Dhurandhar: The Revenge (2026)";
+
+const everything = [
+  ...chaiBreak,
+  ...lunchDhamaka,
+  ...mondayJosh,
+  ...fridayParty,
+  ...lateNightOt,
+];
+
+const fromFilm = (film: string) =>
+  everything.filter((t) => t.artist.endsWith(film));
+
+const outsideDhurandhar = (tracks: Track[]) =>
+  tracks.filter(
+    (t) => !t.artist.endsWith(DHURANDHAR) && !t.artist.endsWith(DHURANDHAR_2)
+  );
+
+// the title track opens the album, and so the whole All Hands mix
+const dhurandharAlbum = fromFilm(DHURANDHAR).sort(
+  (a, b) =>
+    Number(b.title.endsWith("Title Track")) -
+    Number(a.title.endsWith("Title Track"))
+);
+
+const ALL_HANDS_GROUPS: [id: string, title: string, tracks: Track[]][] = [
+  ["dhurandhar", "Dhurandhar", dhurandharAlbum],
+  ["dhurandhar-2", "Dhurandhar 2", fromFilm(DHURANDHAR_2)],
+  ["romantic", "Romantic", outsideDhurandhar(chaiBreak)],
+  ["item-songs", "Item Songs", outsideDhurandhar(lunchDhamaka)],
+  ["dance-floor", "Dance Floor", outsideDhurandhar(fridayParty)],
+  ["high-energy", "High Energy", outsideDhurandhar(mondayJosh)],
+  ["late-night", "Late Night", outsideDhurandhar(lateNightOt)],
+];
+
+const allHandsSections: PlaylistSection[] = [];
+const allHandsTracks: Track[] = [];
+for (const [id, title, tracks] of ALL_HANDS_GROUPS) {
+  allHandsSections.push({
+    id,
+    title,
+    start: allHandsTracks.length,
+    count: tracks.length,
+  });
+  allHandsTracks.push(...tracks);
+}
+
 export const PLAYLISTS: Playlist[] = [
   {
     slug: "all-hands",
@@ -299,13 +360,8 @@ export const PLAYLISTS: Playlist[] = [
     name: "All Hands",
     shortLabel: "All Hands",
     tagline: "Every mood, every floor, one non-stop mix.",
-    tracks: [
-      ...chaiBreak,
-      ...lunchDhamaka,
-      ...mondayJosh,
-      ...fridayParty,
-      ...lateNightOt,
-    ],
+    tracks: allHandsTracks,
+    sections: allHandsSections,
   },
   {
     slug: "chai-break",
@@ -358,6 +414,55 @@ export function getPlaylistByPath(path: string): Playlist {
 }
 
 export const TOTAL_TRACK_COUNT = PLAYLISTS[0].tracks.length;
+
+// lower-cased, punctuation-free, doubled letters collapsed, so that
+// "pyare" finds "Pyaare" and "bindas" finds "Bindaas"
+function fold(text: string): string {
+  return text
+    .toLowerCase()
+    .normalize("NFKD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-z0-9]+/g, " ")
+    // a word that would shrink to one letter ("aa") is left as typed
+    .replace(/[a-z0-9]+/g, (word) => {
+      const single = word.replace(/([a-z])\1+/g, "$1");
+      return single.length > 1 ? single : word;
+    })
+    .trim();
+}
+
+const SEARCH_INDEX = PLAYLISTS[0].tracks.map((track, index) => {
+  const section = allHandsSections.find(
+    (s) => index >= s.start && index < s.start + s.count
+  );
+  const moods = PLAYLISTS.slice(1)
+    .filter((p) => p.tracks.includes(track))
+    .map((p) => p.name);
+  return {
+    track,
+    index,
+    title: fold(track.title).split(" "),
+    words: fold(
+      [track.title, track.artist, section?.title, ...moods].join(" ")
+    ).split(" "),
+  };
+});
+
+/** Searches title, singers, film, year and mood. `index` is the position in
+ * All Hands. Matches on the song title come first. */
+export function searchTracks(query: string): { track: Track; index: number }[] {
+  const terms = fold(query).split(" ").filter(Boolean);
+  if (terms.length === 0) return [];
+  // a lone digit must match a whole word, or "2" would match every year
+  const has = (words: string[], term: string) =>
+    words.some((w) => (/^\d$/.test(term) ? w === term : w.startsWith(term)));
+  const hits = SEARCH_INDEX.filter((e) => terms.every((t) => has(e.words, t)));
+  const inTitle = (e: (typeof hits)[number]) =>
+    terms.every((t) => has(e.title, t));
+  return [...hits.filter(inTitle), ...hits.filter((e) => !inTitle(e))].map(
+    ({ track, index }) => ({ track, index })
+  );
+}
 
 export function formatTime(totalSeconds: number): string {
   const s = Math.max(0, Math.floor(totalSeconds));
