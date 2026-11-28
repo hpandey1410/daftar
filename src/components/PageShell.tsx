@@ -1,6 +1,8 @@
 "use client";
 
-import type { Playlist } from "@/lib/playlists";
+import { useEffect } from "react";
+import { usePathname } from "next/navigation";
+import { getPlaylistByPath, type Playlist } from "@/lib/playlists";
 import { OfficeScene } from "@/components/scene/OfficeScene";
 import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
@@ -12,7 +14,19 @@ import { PlayerBar } from "@/components/player/PlayerBar";
 import { BadgeModal } from "@/components/modals/BadgeModal";
 import { ShareNudge } from "@/components/modals/ShareNudge";
 
-export function PageShell({ playlist }: { playlist: Playlist }) {
+export function PageShell({ playlist: initial }: { playlist: Playlist }) {
+  // the category tabs change the URL without a route change, so the shown
+  // playlist follows the pathname
+  const pathname = usePathname();
+  const playlist = pathname ? getPlaylistByPath(pathname) : initial;
+
+  useEffect(() => {
+    document.title =
+      playlist.path === "/"
+        ? "दफ्तर — the office playlist that never clocks out"
+        : `${playlist.name} — दफ्तर`;
+  }, [playlist]);
+
   return (
     <div className="relative flex min-h-screen flex-col overflow-x-clip">
       <OfficeScene />
@@ -34,7 +48,7 @@ export function PageShell({ playlist }: { playlist: Playlist }) {
         <div className="mt-8 flex flex-col gap-4 pb-2">
           <PlaylistTabs />
           <div className="px-4 sm:px-6">
-            <TrackListCard playlist={playlist} />
+            <TrackListCard key={playlist.slug} playlist={playlist} />
           </div>
         </div>
 

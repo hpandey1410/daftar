@@ -32,7 +32,11 @@ export function QueueOverlay({ playlist }: { playlist: Playlist }) {
       </div>
 
       <div className="mt-4 flex flex-1 flex-col overflow-hidden px-4 pb-40 sm:px-6">
-        <TrackListCard playlist={playlist} variant="expanded" />
+        <TrackListCard
+          key={playlist.slug}
+          playlist={playlist}
+          variant="expanded"
+        />
       </div>
     </div>
   );

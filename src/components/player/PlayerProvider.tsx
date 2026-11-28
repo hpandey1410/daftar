@@ -138,9 +138,13 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
     const playlistSlug = params.get("playlist");
     const trackId = params.get("track");
     if (!playlistSlug || !trackId) return;
-    const playlist = getPlaylistBySlug(playlistSlug);
-    const index = playlist?.tracks.findIndex((t) => t.id === trackId) ?? -1;
-    if (!playlist || index < 0) return;
+    // links shared before a category was renamed still resolve via All Hands
+    const named = getPlaylistBySlug(playlistSlug);
+    const playlist = named?.tracks.some((t) => t.id === trackId)
+      ? named
+      : PLAYLISTS[0];
+    const index = playlist.tracks.findIndex((t) => t.id === trackId);
+    if (index < 0) return;
     seededTrackRef.current = { playlist, index };
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setSharedTrack({ playlist, track: playlist.tracks[index] });
@@ -199,10 +203,22 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
     [activePlaylist, currentIndex, engineLoad]
   );
 
+  // a video YouTube won't play is skipped instead of leaving dead air; the
+  // cap stops an endless skip loop if nothing at all will play (offline etc.)
+  const failedInARowRef = useRef(0);
+
   useEffect(() => {
-    if (youtubeRef.current) {
-      youtubeRef.current.onEnded = () => advance(1);
-    }
+    const yt = youtubeRef.current;
+    if (!yt) return;
+    yt.onEnded = () => advance(1);
+    yt.onPlaying = () => {
+      failedInARowRef.current = 0;
+    };
+    yt.onError = () => {
+      failedInARowRef.current += 1;
+      if (failedInARowRef.current <= 5) advance(1);
+      else setIsPlaying(false);
+    };
   }, [advance]);
 
   // elapsed clock: real time for YouTube tracks, simulated tick for synth

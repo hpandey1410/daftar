@@ -40,7 +40,7 @@ const teko = Teko({
 const SITE_URL = "https://daftarco.in";
 const TITLE = "दफ्तर — the office playlist that never clocks out";
 const DESCRIPTION =
-  "184 songs of elevator jazz, hold music and Monday motivation, hand-picked by the guy in Facilities who controls the office speaker system. Non-stop, no notice period.";
+  "141 Hindi songs for chai breaks, lunch dhamakas and Monday josh, hand-picked by the guy in Facilities who controls the office speaker system. Non-stop, no notice period.";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
@@ -54,8 +54,8 @@ export const metadata: Metadata = {
     "corporate meme site",
     "cubicle music",
     "work from home playlist",
-    "elevator music playlist",
-    "hold music playlist",
+    "office chai break playlist",
+    "hindi office party playlist",
     "funny office site",
   ],
   applicationName: "दफ्तर",

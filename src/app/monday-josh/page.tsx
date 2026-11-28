@@ -3,12 +3,12 @@ import { PageShell } from "@/components/PageShell";
 import { getPlaylistByPath } from "@/lib/playlists";
 
 export const metadata: Metadata = {
-  title: "Monday Motivation",
+  title: "Monday Josh",
   description:
-    "Fake energy for a real 9am standup. Synergy, KPIs, and low-hanging fruit, set to music.",
+    "High-energy Hindi hits to survive the 9am standup.",
 };
 
-export default function MondayMotivationPage() {
-  const playlist = getPlaylistByPath("/monday-motivation");
+export default function MondayJoshPage() {
+  const playlist = getPlaylistByPath("/monday-josh");
   return <PageShell playlist={playlist} />;
 }

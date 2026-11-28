@@ -13,23 +13,74 @@ function formatClock(totalSeconds: number) {
   return [h, m, s].map((n) => n.toString().padStart(2, "0")).join(":");
 }
 
-// simulated presence count — there's no real analytics backend behind this,
-// just a plausible-looking number that drifts slightly, in the spirit of
-// the site's other satirical "corporate dashboard" touches
+const PRESENCE_URL = "/api/presence";
+const VISITOR_KEY = "daftar-visitor";
+const CHECK_IN_MS = 120_000;
+
+// one id per browser, so several tabs count as one person. A second, per-tab
+// id lets a closing tab leave without removing the ones still open.
+function visitorId() {
+  try {
+    const saved = localStorage.getItem(VISITOR_KEY);
+    if (saved) return saved;
+    const id = crypto.randomUUID();
+    localStorage.setItem(VISITOR_KEY, id);
+    return id;
+  } catch {
+    return crypto.randomUUID();
+  }
+}
+
+// real presence count from netlify/functions/presence.mjs. Stays null (and
+// the pill stays hidden) wherever that function isn't available, rather than
+// showing a made-up number.
 function useOnlineCount() {
   const [online, setOnline] = useState<number | null>(null);
 
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setOnline(14 + Math.floor(Math.random() * 30));
-    const id = setInterval(() => {
-      setOnline((n) => {
-        if (n === null) return n;
-        const delta = Math.floor(Math.random() * 5) - 2;
-        return Math.min(58, Math.max(6, n + delta));
-      });
-    }, 4000);
-    return () => clearInterval(id);
+    const id = visitorId();
+    const tab = crypto.randomUUID();
+    let active = true;
+
+    async function checkIn() {
+      try {
+        const res = await fetch(PRESENCE_URL, {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ id, tab }),
+        });
+        if (!res.ok) throw new Error(String(res.status));
+        const data: { online?: unknown } = await res.json();
+        if (active) {
+          setOnline(typeof data.online === "number" ? data.online : null);
+        }
+      } catch {
+        if (active) setOnline(null);
+      }
+    }
+
+    function leave() {
+      navigator.sendBeacon(
+        PRESENCE_URL,
+        JSON.stringify({ id, tab, leaving: true })
+      );
+    }
+
+    // back from the browser's page cache counts as arriving again
+    function restore(e: PageTransitionEvent) {
+      if (e.persisted) checkIn();
+    }
+
+    checkIn();
+    const timer = setInterval(checkIn, CHECK_IN_MS);
+    window.addEventListener("pagehide", leave);
+    window.addEventListener("pageshow", restore);
+    return () => {
+      active = false;
+      clearInterval(timer);
+      window.removeEventListener("pagehide", leave);
+      window.removeEventListener("pageshow", restore);
+    };
   }, []);
 
   return online;
@@ -59,17 +110,19 @@ export function Header() {
           </div>
         </div>
 
-        <div
-          className="flex w-fit items-center gap-1.5 rounded-full border border-paper/10 bg-office-900/70 px-2.5 py-1 font-mono-office text-[11px] text-paper-dim backdrop-blur-sm"
-          title="People currently clocked in on दफ्तर"
-        >
-          <span className="relative flex h-2 w-2 shrink-0">
-            <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-away opacity-75" />
-            <span className="relative inline-flex h-2 w-2 rounded-full bg-away" />
-          </span>
-          <span className="tabular-nums text-paper">{online ?? "—"}</span>
-          <span className="text-muted">online now</span>
-        </div>
+        {online !== null && (
+          <div
+            className="flex w-fit items-center gap-1.5 rounded-full border border-paper/10 bg-office-900/70 px-2.5 py-1 font-mono-office text-[11px] text-paper-dim backdrop-blur-sm"
+            title="People currently clocked in on दफ्तर"
+          >
+            <span className="relative flex h-2 w-2 shrink-0">
+              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-away opacity-75" />
+              <span className="relative inline-flex h-2 w-2 rounded-full bg-away" />
+            </span>
+            <span className="tabular-nums text-paper">{online ?? "—"}</span>
+            <span className="text-muted">online now</span>
+          </div>
+        )}
       </div>
 
       <div className="flex flex-col items-end gap-2">

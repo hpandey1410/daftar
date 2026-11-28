@@ -73,6 +73,10 @@ export class YouTubeEngine {
   // the same DOM node
   private aborted = false;
   onEnded: (() => void) | null = null;
+  // fires when YouTube refuses a video (removed, region-locked, or the
+  // owner blocks embedded playback)
+  onError: (() => void) | null = null;
+  onPlaying: (() => void) | null = null;
 
   async attach(elementId: string) {
     const YT = await loadYouTubeApi();
@@ -91,7 +95,9 @@ export class YouTubeEngine {
         },
         onStateChange: (e) => {
           if (e.data === YT.PlayerState.ENDED) this.onEnded?.();
+          if (e.data === YT.PlayerState.PLAYING) this.onPlaying?.();
         },
+        onError: () => this.onError?.(),
       },
     });
   }
